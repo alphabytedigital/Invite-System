@@ -38,7 +38,7 @@ input[type='file'] {
   padding: 8px 12px;
   border: 1px solid #ccc;
   border-radius: 4px;
-  box-sizing: border-box; /* Important for 100% width */
+  box-sizing: border-box;
 }
 
 button {
@@ -50,14 +50,19 @@ button {
   cursor: pointer;
   font-size: 16px;
   font-weight: 600;
+  margin-right: 10px;
 }
 button:hover {
   background-color: #0056b3;
 }
+button:disabled {
+  background-color: #6c757d;
+  cursor: not-allowed;
+}
 #generate-btn {
   background-color: #28a745;
 }
-#generate-btn:hover {
+#generate-btn:hover:not(:disabled) {
   background-color: #1e7e34;
 }
 
@@ -68,6 +73,9 @@ button:hover {
 }
 
 /* Color Presets */
+#color-presets {
+  margin-top: 8px;
+}
 #color-presets button {
   width: 30px;
   height: 30px;
@@ -76,42 +84,60 @@ button:hover {
   border-radius: 50%;
   margin-right: 5px;
   vertical-align: middle;
+  cursor: pointer;
+}
+#color-presets button[data-color="#000000"] {
+  background-color: #000000;
+}
+#color-presets button[data-color="#4B0082"] {
+  background-color: #4B0082;
+}
+#color-presets button[data-color="#D4AF37"] {
+  background-color: #D4AF37;
+}
+#color-presets button[data-color="#C0C0C0"] {
+  background-color: #C0C0C0;
 }
 
 /* --- Image Container & Name Box --- */
 #image-container {
   position: relative;
   width: 100%;
-  max-width: 800px; /* Limit container size */
+  max-width: 800px;
   border: 2px dashed #ccc;
-  overflow: hidden; /* Hide box overflow */
-  user-select: none; /* Prevent text selection while dragging */
-  min-height: 200px; /* FIX 3: Prevents overlap when no image */
+  overflow: hidden;
+  user-select: none;
+  min-height: 300px; /* FIXED: Prevents controls overlap */
   background-color: #fafafa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 #preview-image {
   display: block;
-  width: 100%;
+  max-width: 100%;
   height: auto;
-  opacity: 1; /* Changed from 0.5, box is semi-transparent now */
+  opacity: 1;
+}
+
+#preview-image[src=""], #preview-image:not([src]) {
+  display: none;
 }
 
 #name-box {
   position: absolute;
-  top: 10%;
-  left: 10%;
-  width: 50%;
-  height: 15%;
   border: 2px solid #007bff;
-  background-color: rgba(0, 123, 255, 0.2); /* Made background clearer */
+  background-color: rgba(0, 123, 255, 0.15); /* FIXED: Better transparency */
   cursor: move;
-  box-sizing: border-box; /* Include border in size */
-  display: none; /* Hidden until first draw */
+  box-sizing: border-box;
+  display: none;
+  min-width: 50px;
+  min-height: 30px;
 }
 
 #name-box-text {
-  /* THIS IS THE KEY: Flexbox for perfect centering in the preview */
+  /* FIXED: Perfect centering using flexbox */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -120,35 +146,50 @@ button:hover {
   text-align: center;
   overflow: hidden;
   white-space: nowrap;
+  pointer-events: none; /* FIXED: Prevent text from interfering with drag */
 }
 
 /* Resize Handles */
 .resize-handle {
   position: absolute;
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   background: #007bff;
-  border: 1px solid white;
+  border: 2px solid white;
   border-radius: 50%;
+  z-index: 10;
 }
-.resize-handle.ne { top: -5px; right: -5px; cursor: ne-resize; }
-.resize-handle.se { bottom: -5px; right: -5px; cursor: se-resize; }
-.resize-handle.sw { bottom: -5px; left: -5px; cursor: sw-resize; }
-.resize-handle.nw { top: -5px; left: -5px; cursor: nw-resize; }
+.resize-handle.ne { top: -6px; right: -6px; cursor: ne-resize; }
+.resize-handle.se { bottom: -6px; right: -6px; cursor: se-resize; }
+.resize-handle.sw { bottom: -6px; left: -6px; cursor: sw-resize; }
+.resize-handle.nw { top: -6px; left: -6px; cursor: nw-resize; }
 
 /* Snapping Guides */
 .snap-line {
   position: absolute;
-  background-color: red;
-  display: none; /* Hidden by default */
+  background-color: #ff0000;
+  display: none;
+  pointer-events: none;
+  z-index: 5;
 }
-#snap-v { width: 1px; height: 100%; top: 0; }
-#snap-h { height: 1px; width: 100%; left: 0; }
+#snap-v { width: 2px; height: 100%; top: 0; }
+#snap-h { height: 2px; width: 100%; left: 0; }
 
+/* Status Message */
+#status-message {
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+#status-message:not(:empty) {
+  background-color: #e7f3ff;
+  border: 1px solid #b3d7ff;
+}
 
 /* --- Preview Modal --- */
 #preview-modal-backdrop {
-  display: none; /* Hidden by default */
+  display: none;
   position: fixed;
   top: 0;
   left: 0;
@@ -165,6 +206,7 @@ button:hover {
   margin: 40px auto;
   background: white;
   border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
 }
 
 #preview-header {
@@ -175,41 +217,52 @@ button:hover {
   border-bottom: 1px solid #eee;
 }
 #close-modal-btn {
-  font-size: 24px;
+  font-size: 32px;
   font-weight: bold;
   background: none;
   border: none;
   color: #888;
   cursor: pointer;
+  padding: 0;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#close-modal-btn:hover {
+  color: #333;
 }
 
 #preview-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 20px;
   padding: 24px;
+  max-height: 70vh;
+  overflow-y: auto;
 }
 
 .preview-item {
   position: relative;
-  border: 1px solid #ddd;
+  border: 2px solid #ddd;
   background-color: #f9f9f9;
-  /* FIX 2: Use 'contain' to show the whole image */
-  background-size: contain;
+  background-size: contain; /* FIXED: Shows full image */
   background-position: center;
   background-repeat: no-repeat;
-  aspect-ratio: 5 / 7; /* Re-added aspect ratio, but 'contain' will respect it */
+  aspect-ratio: 3 / 4; /* FIXED: Better aspect ratio for invites */
+  min-height: 350px;
 }
 
 .preview-text-box {
-  /* This mirrors the #name-box styles for an accurate preview */
   position: absolute;
-  border: 1px dashed red;
   box-sizing: border-box;
-  /* Flexbox for centering */
+  /* FIXED: Perfect centering */
   display: flex;
   align-items: center;
   justify-content: center;
+  text-align: center;
   overflow: hidden;
-  white-space: nowrap;
+  word-wrap: break-word;
+  padding: 4px;
 }

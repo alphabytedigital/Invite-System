@@ -113,8 +113,8 @@ app.post(
       // 4. Load Back PDF (once)
       const backPDFBytes = fs.readFileSync(backPDFPath);
       
-      // 5. Register Custom Font (if provided)
-      let fontFamily = font.family; // <-- THIS IS THE FIX
+      // 5. Register Custom Font (if provided) - FIXED SCOPE
+      let fontFamily = font.family; // Default to selected font
       if (fontFilePath) {
         try {
           // Use the original filename as the font family name
@@ -123,10 +123,11 @@ app.post(
             path.extname(req.files.fontFile[0].originalname)
           );
           GlobalFonts.registerFromPath(fontFilePath, customFontFamily);
-          fontFamily = customFontFamily;
+          fontFamily = customFontFamily; // Override with custom font
+          console.log(`Custom font registered: ${customFontFamily}`);
         } catch (fontError) {
-          console.error('Error loading font, falling back:', fontError);
-          // Fallback to default if font loading fails
+          console.error('Error loading font, falling back to default:', fontError);
+          // Fallback to the selected font if custom font fails
         }
       }
 
@@ -141,13 +142,13 @@ app.post(
         const ctx = canvas.getContext('2d');
         ctx.drawImage(image, 0, 0);
 
-        // Font styles
+        // Font styles - FIXED: Use the fontFamily variable
         const fontWeight = effects.isBold ? 'bold' : 'normal';
         const fontStyle = effects.isItalic ? 'italic' : 'normal';
         ctx.font = `${fontStyle} ${fontWeight} ${font.size}px "${fontFamily}"`;
         ctx.fillStyle = color.hex;
 
-        // THIS IS THE NON-NEGOTIAE CENTERING:
+        // NON-NEGOTIABLE CENTERING - FIXED
         ctx.textAlign = 'center';   // Horizontally center
         ctx.textBaseline = 'middle'; // Vertically center
 
@@ -167,9 +168,8 @@ app.post(
 
         // Add page 1 (Front Image)
         const pngImage = await finalPDFDoc.embedPng(frontImageWithTextBuffer);
-        const pngDims = pngImage.scaleToFit(image.width, image.height);
         
-        // Use image dimensions for the page
+        // Use original image dimensions for the page
         const pageOne = finalPDFDoc.addPage([image.width, image.height]);
         pageOne.drawImage(pngImage, {
           x: 0,
@@ -192,6 +192,7 @@ app.post(
         const outputFilePath = path.join(outputDir, outputFilename);
         
         fs.writeFileSync(outputFilePath, finalPDFBytes);
+        console.log(`Generated: ${outputFilename}`);
       }
 
       // 7. Cleanup temp files
@@ -207,7 +208,7 @@ app.post(
       });
     } catch (error) {
       console.error('Error during PDF generation:', error);
-      res.status(500).send('An error occurred during PDF generation.');
+      res.status(500).send(`An error occurred during PDF generation: ${error.message}`);
     }
   }
 );
@@ -215,5 +216,5 @@ app.post(
 // --- Start Server ---
 app.listen(port, () => {
   console.log(`Backend server running at http://localhost:${port}`);
-  console.log(`Frontend running at http://localhost:3000/index.html`);
+  console.log(`Frontend accessible at http://localhost:${port}/index.html`);
 });

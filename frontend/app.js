@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- Globals ---
   const API_URL = 'http://localhost:3000';
   let guestNames = [];
-  let box = { x: 0.1, y: 0.1, width: 0.5, height: 0.15 }; // Relative coords
+  let box = { x: 0.1, y: 0.1, width: 0.5, height: 0.15 };
 
   // --- Element Refs ---
   const frontImageInput = document.getElementById('frontImage');
@@ -39,21 +39,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // Snapping Lines
   const snapV = document.getElementById('snap-v');
   const snapH = document.getElementById('snap-h');
-  const SNAP_THRESHOLD = 5; // pixels
+  const SNAP_THRESHOLD = 5;
 
   // --- Event Listeners ---
 
-  // 1. File Inputs
   frontImageInput.addEventListener('change', () => {
     const file = frontImageInput.files[0];
     if (file) {
       const reader = new FileReader();
       reader.onload = (e) => {
         previewImage.src = e.target.result;
-        // Don't set opacity, use CSS
-        // Reset box, as it's a new image
-        nameBox.style.display = 'none';
-        box = { x: 0, y: 0, width: 0, height: 0 };
+        previewImage.onload = () => {
+          // Reset box when new image loads
+          nameBox.style.display = 'none';
+          box = { x: 0, y: 0, width: 0, height: 0 };
+        };
       };
       reader.readAsDataURL(file);
     }
@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 2. Font Controls
+  // Font Controls
   loadGoogleFontBtn.addEventListener('click', loadGoogleFont);
   fontFamilySelect.addEventListener('change', updatePreviewStyles);
   fontSizeInput.addEventListener('input', updatePreviewStyles);
@@ -93,11 +93,14 @@ document.addEventListener('DOMContentLoaded', () => {
     updatePreviewStyles();
   });
   fontColorHexInput.addEventListener('input', () => {
-    fontColorInput.value = fontColorHexInput.value;
-    updatePreviewStyles();
+    const hex = fontColorHexInput.value;
+    if (/^#[0-9A-F]{6}$/i.test(hex)) {
+      fontColorInput.value = hex;
+      updatePreviewStyles();
+    }
   });
   colorPresets.addEventListener('click', (e) => {
-    if (e.target.tagName === 'BUTTON') {
+    if (e.target.tagName === 'BUTTON' && e.target.dataset.color) {
       const color = e.target.dataset.color;
       fontColorInput.value = color;
       fontColorHexInput.value = color;
@@ -107,17 +110,17 @@ document.addEventListener('DOMContentLoaded', () => {
   fontBoldCheck.addEventListener('change', updatePreviewStyles);
   fontItalicCheck.addEventListener('change', updatePreviewStyles);
 
-  // 3. Main Buttons
+  // Main Buttons
   previewAllBtn.addEventListener('click', showPreviewModal);
   generateBtn.addEventListener('click', generatePdfs);
 
-  // 4. Modal
+  // Modal
   closeModalBtn.addEventListener('click', () => (modalBackdrop.style.display = 'none'));
   modalBackdrop.addEventListener('click', (e) => {
     if (e.target === modalBackdrop) modalBackdrop.style.display = 'none';
   });
 
-  // --- FIX 1: New Box Draw/Drag/Resize Logic ---
+  // --- Box Draw/Drag/Resize Logic --- FIXED
 
   let isDrawing = false;
   let isDragging = false;
@@ -125,15 +128,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let resizeHandle = null;
   let startX, startY, startLeft, startTop, startWidth, startHeight;
   
-  // Start DRAWING on the container
   imageContainer.addEventListener('mousedown', (e) => {
-    // Only start drawing if the click is directly on the container or image
-    if (e.target === imageContainer || e.target === previewImage) {
-      if (!frontImageInput.files[0]) {
-        alert("Please upload a front image first.");
-        return;
-      }
-      
+    // FIXED: Only draw if clicking on container or image, not on existing box
+    if ((e.target === imageContainer || e.target === previewImage) && previewImage.src) {
       isDrawing = true;
       const rect = imageContainer.getBoundingClientRect();
       startX = e.clientX - rect.left;
@@ -147,10 +144,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Start DRAGGING or RESIZING on the box itself
   nameBox.addEventListener('mousedown', (e) => {
     e.preventDefault();
-    e.stopPropagation(); // Stop it from triggering the container's draw
+    e.stopPropagation();
     
     startX = e.clientX;
     startY = e.clientY;
@@ -167,7 +163,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Handle all mouse movement
   document.addEventListener('mousemove', (e) => {
     if (!isDrawing && !isDragging && !isResizing) return;
 
@@ -175,29 +170,26 @@ document.addEventListener('DOMContentLoaded', () => {
     const containerWidth = imageContainer.offsetWidth;
     const containerHeight = imageContainer.offsetHeight;
 
-    // Get current mouse position relative to container
     let currentX = e.clientX - rect.left;
     let currentY = e.clientY - rect.top;
 
     if (isDrawing) {
-      // Calculate new position and size
       let newLeft = Math.min(startX, currentX);
       let newTop = Math.min(startY, currentY);
       let newWidth = Math.abs(currentX - startX);
       let newHeight = Math.abs(currentY - startY);
 
-      // Boundary checks
-      if (newLeft < 0) newLeft = 0;
-      if (newTop < 0) newTop = 0;
-      if (newLeft + newWidth > containerWidth) newWidth = containerWidth - newLeft;
-      if (newTop + newHeight > containerHeight) newHeight = containerHeight - newTop;
+      // FIXED: Better boundary checks
+      newLeft = Math.max(0, Math.min(newLeft, containerWidth - 10));
+      newTop = Math.max(0, Math.min(newTop, containerHeight - 10));
+      newWidth = Math.min(newWidth, containerWidth - newLeft);
+      newHeight = Math.min(newHeight, containerHeight - newTop);
 
       nameBox.style.left = `${newLeft}px`;
       nameBox.style.top = `${newTop}px`;
       nameBox.style.width = `${newWidth}px`;
       nameBox.style.height = `${newHeight}px`;
       
-      // Update relative box object
       box.x = newLeft / containerWidth;
       box.y = newTop / containerHeight;
       box.width = newWidth / containerWidth;
@@ -216,20 +208,24 @@ document.addEventListener('DOMContentLoaded', () => {
         newLeft = startLeft + dx;
         newTop = startTop + dy;
       } else if (isResizing) {
-        // Resize logic based on handle
-        if (resizeHandle.includes('e')) newWidth = startWidth + dx;
+        // FIXED: Better resize logic
+        if (resizeHandle.includes('e')) {
+          newWidth = startWidth + dx;
+        }
         if (resizeHandle.includes('w')) {
           newWidth = startWidth - dx;
           newLeft = startLeft + dx;
         }
-        if (resizeHandle.includes('s')) newHeight = startHeight + dy;
+        if (resizeHandle.includes('s')) {
+          newHeight = startHeight + dy;
+        }
         if (resizeHandle.includes('n')) {
           newHeight = startHeight - dy;
           newTop = startTop + dy;
         }
       }
 
-      // --- Snapping Logic ---
+      // --- FIXED: Snapping Logic ---
       const boxCenterX = newLeft + newWidth / 2;
       const boxCenterY = newTop + newHeight / 2;
       const imageCenterX = containerWidth / 2;
@@ -243,6 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         snapV.style.display = 'none';
       }
+      
       // Horizontal Snap
       if (Math.abs(boxCenterY - imageCenterY) < SNAP_THRESHOLD) {
         newTop = imageCenterY - newHeight / 2;
@@ -252,19 +249,27 @@ document.addEventListener('DOMContentLoaded', () => {
         snapH.style.display = 'none';
       }
 
-      // Boundary checks
+      // FIXED: Comprehensive boundary checks
+      if (newWidth < 50) newWidth = 50; // Min width
+      if (newHeight < 30) newHeight = 30; // Min height
+      
       if (newLeft < 0) newLeft = 0;
       if (newTop < 0) newTop = 0;
-      if (newWidth < 20) newWidth = 20; // Min size
-      if (newHeight < 20) newHeight = 20; // Min size
       
       if (newLeft + newWidth > containerWidth) {
-        if (isResizing && resizeHandle.includes('e')) newWidth = containerWidth - newLeft;
-        else if (isDragging) newLeft = containerWidth - newWidth;
+        if (isResizing) {
+          newWidth = containerWidth - newLeft;
+        } else {
+          newLeft = containerWidth - newWidth;
+        }
       }
+      
       if (newTop + newHeight > containerHeight) {
-        if (isResizing && resizeHandle.includes('s')) newHeight = containerHeight - newTop;
-        else if (isDragging) newTop = containerHeight - newHeight;
+        if (isResizing) {
+          newHeight = containerHeight - newTop;
+        } else {
+          newTop = containerHeight - newHeight;
+        }
       }
       
       // Apply new dimensions
@@ -281,26 +286,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Stop all actions on mouse up
   document.addEventListener('mouseup', () => {
     isDrawing = false;
     isDragging = false;
     isResizing = false;
+    resizeHandle = null;
     snapV.style.display = 'none';
     snapH.style.display = 'none';
   });
 
-  // Ensure box scales with window resize
+  // FIXED: Update box position on window resize
   window.addEventListener('resize', updateNameBoxPosition);
 
   // --- Core Functions ---
 
-  /**
-   * Updates the pixel-based position of the name box
-   * based on its relative (percentage) coordinates.
-   */
   function updateNameBoxPosition() {
-    if (nameBox.style.display === 'none') return; // Don't update if hidden
+    if (nameBox.style.display === 'none' || !previewImage.src) return;
     const containerWidth = imageContainer.offsetWidth;
     const containerHeight = imageContainer.offsetHeight;
     nameBox.style.left = `${box.x * containerWidth}px`;
@@ -309,9 +310,6 @@ document.addEventListener('DOMContentLoaded', () => {
     nameBox.style.height = `${box.height * containerHeight}px`;
   }
 
-  /**
-   * Applies all font styles to the preview text box.
-   */
   function updatePreviewStyles() {
     const settings = getFontSettings();
     nameBoxText.style.fontFamily = settings.family;
@@ -321,46 +319,47 @@ document.addEventListener('DOMContentLoaded', () => {
     nameBoxText.style.fontStyle = settings.effects.isItalic ? 'italic' : 'normal';
   }
 
-  /**
-   * Injects a Google Font URL into the document head.
-   */
   function loadGoogleFont() {
-    const url = googleFontInput.value;
+    const url = googleFontInput.value.trim();
     if (!url.startsWith('@import')) {
       alert('Please paste the full "@import" rule from Google Fonts.');
       return;
     }
 
-    // Extract family name (simple parser)
+    // FIXED: Better font name extraction
     try {
-      const family = url.match(/family=([^:&']+)/)[1].replace(/\+/g, ' ');
-      if (family) {
+      const match = url.match(/family=([^:&'"]+)/);
+      if (match) {
+        const family = match[1].replace(/\+/g, ' ');
+        
         // Add new option if it doesn't exist
-        if (![...fontFamilySelect.options].find(o => o.value === family)) {
-            const newOption = new Option(family, family);
-            fontFamilySelect.add(newOption);
+        const existingOption = [...fontFamilySelect.options].find(o => o.value === family);
+        if (!existingOption) {
+          const newOption = new Option(family, family);
+          fontFamilySelect.add(newOption);
         }
         fontFamilySelect.value = family;
+        
+        // Add to head
+        const styleTag = document.createElement('style');
+        styleTag.textContent = url;
+        document.head.appendChild(styleTag);
+        
+        updatePreviewStyles();
+        statusMessage.textContent = `Google Font "${family}" loaded successfully!`;
+      } else {
+        throw new Error('Could not parse font family name');
       }
     } catch (e) {
-      console.warn('Could not parse font family name from URL.');
+      alert('Could not parse font family name from URL. Please check the format.');
+      console.error(e);
     }
-    
-    // Add to head
-    const styleTag = document.createElement('style');
-    styleTag.textContent = url;
-    document.head.appendChild(styleTag);
-
-    updatePreviewStyles();
   }
 
-  /**
-   * Collects all current font settings into an object.
-   */
   function getFontSettings() {
     return {
       family: fontFamilySelect.value,
-      size: fontSizeInput.value,
+      size: parseInt(fontSizeInput.value, 10),
       color: {
         hex: fontColorHexInput.value,
       },
@@ -371,9 +370,6 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  /**
-   * Generates and displays the "Preview All" modal.
-   */
   function showPreviewModal() {
     if (guestNames.length === 0) {
       alert('Please upload a guest list first.');
@@ -384,11 +380,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     if (box.width === 0 || box.height === 0) {
-        alert('Please draw a name box on the image first.');
-        return;
+      alert('Please draw a name box on the image first.');
+      return;
     }
 
-    // Clear previous previews
     previewGrid.innerHTML = '';
 
     const fontSettings = getFontSettings();
@@ -405,32 +400,22 @@ document.addEventListener('DOMContentLoaded', () => {
       textBox.className = 'preview-text-box';
       textBox.textContent = name;
 
-      // Apply box position
+      // FIXED: Apply box position as percentages
       textBox.style.left = `${box.x * 100}%`;
       textBox.style.top = `${box.y * 100}%`;
       textBox.style.width = `${box.width * 100}%`;
       textBox.style.height = `${box.height * 100}%`;
 
-      // Apply font styles
-      // Estimate font size relative to preview box. This is tricky.
-      // A simple approximation:
-      const approxFontSize = (box.height * 100) * 0.5; // 50% of box height
-      textBox.style.fontSize = `${approxFontSize}px`;
-      
-      // Let's use a more scalable unit: viewport width (vw) based on box height
-      // 100vh = full height. box.height is relative (0-1).
-      // Let's try setting font-size relative to the box width.
-      // This is hard to get 1:1 with the canvas, so we'll just style it.
-      
+      // FIXED: Apply font styles with scaling
       textBox.style.fontFamily = fontSettings.family;
       textBox.style.color = fontSettings.color.hex;
       textBox.style.fontWeight = fontSettings.effects.isBold ? 'bold' : 'normal';
       textBox.style.fontStyle = fontSettings.effects.isItalic ? 'italic' : 'normal';
-
-      // Re-apply a pixel font size just for the preview, based on the main input
-      // This won't scale perfectly but is better than nothing.
-      textBox.style.fontSize = `${fontSettings.size}px`;
-
+      
+      // FIXED: Calculate relative font size based on box height
+      // This makes the preview more accurate to the final PDF
+      const relativeSize = (fontSettings.size / previewImage.height) * 100;
+      textBox.style.fontSize = `${relativeSize}vh`;
 
       item.appendChild(textBox);
       previewGrid.appendChild(item);
@@ -439,40 +424,37 @@ document.addEventListener('DOMContentLoaded', () => {
     modalBackdrop.style.display = 'block';
   }
 
-  /**
-   * Gathers all data and sends it to the backend for PDF generation.
-   */
   async function generatePdfs() {
-    // 1. Validate files
-    if (
-      !frontImageInput.files[0] ||
-      !backPDFInput.files[0] ||
-      !guestListInput.files[0]
-    ) {
+    // Validate files
+    if (!frontImageInput.files[0] || !backPDFInput.files[0] || !guestListInput.files[0]) {
       alert('Please ensure Front Image, Back PDF, and Guest List are all selected.');
       return;
     }
     if (box.width === 0 || box.height === 0) {
-        alert('Please draw a name box on the image first.');
-        return;
+      alert('Please draw a name box on the image first.');
+      return;
     }
 
     statusMessage.textContent = 'Generating... Please wait. This may take a moment.';
     generateBtn.disabled = true;
+    previewAllBtn.disabled = true;
 
-    // 2. Collect settings
+    // FIXED: Collect all settings
     const settings = {
       box: box,
-      font: getFontSettings(),
-      color: { hex: fontColorHexInput.value }, // Send color separately
+      font: {
+        family: fontFamilySelect.value,
+        size: parseInt(fontSizeInput.value, 10),
+      },
+      color: { hex: fontColorHexInput.value },
       effects: {
         isBold: fontBoldCheck.checked,
         isItalic: fontItalicCheck.checked,
       },
-      outputName: outputNameInput.value || 'Wedding Invite',
+      outputName: outputNameInput.value.trim() || 'Wedding Invite',
     };
 
-    // 3. Create FormData
+    // Create FormData
     const formData = new FormData();
     formData.append('frontImage', frontImageInput.files[0]);
     formData.append('backPDF', backPDFInput.files[0]);
@@ -482,7 +464,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     formData.append('settings', JSON.stringify(settings));
 
-    // 4. Send to backend
     try {
       const response = await fetch(`${API_URL}/generate`, {
         method: 'POST',
@@ -495,12 +476,13 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error(result.message || 'Generation failed');
       }
 
-      statusMessage.textContent = `${result.message} Check the 'backend/output' folder!`;
+      statusMessage.textContent = `✅ ${result.message} Check the 'backend/output' folder!`;
     } catch (error) {
       console.error(error);
-      statusMessage.textContent = `Error: ${error.message}`;
+      statusMessage.textContent = `❌ Error: ${error.message}`;
     } finally {
       generateBtn.disabled = false;
+      previewAllBtn.disabled = false;
     }
   }
 

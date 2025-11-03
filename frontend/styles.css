@@ -1,0 +1,215 @@
+/* Basic Setup */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
+  background-color: #f0f2f5;
+  color: #333;
+  margin: 0;
+  padding: 24px;
+}
+
+h1, h3 {
+  color: #111;
+}
+
+.card {
+  background-color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+input[type='text'],
+input[type='number'],
+select,
+input[type='file'] {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  box-sizing: border-box; /* Important for 100% width */
+}
+
+button {
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+}
+button:hover {
+  background-color: #0056b3;
+}
+#generate-btn {
+  background-color: #28a745;
+}
+#generate-btn:hover {
+  background-color: #1e7e34;
+}
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+/* Color Presets */
+#color-presets button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #ccc;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+/* --- Image Container & Name Box --- */
+#image-container {
+  position: relative;
+  width: 100%;
+  max-width: 800px; /* Limit container size */
+  border: 2px dashed #ccc;
+  overflow: hidden; /* Hide box overflow */
+  user-select: none; /* Prevent text selection while dragging */
+  min-height: 200px; /* FIX 3: Prevents overlap when no image */
+  background-color: #fafafa;
+}
+
+#preview-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 1; /* Changed from 0.5, box is semi-transparent now */
+}
+
+#name-box {
+  position: absolute;
+  top: 10%;
+  left: 10%;
+  width: 50%;
+  height: 15%;
+  border: 2px solid #007bff;
+  background-color: rgba(0, 123, 255, 0.2); /* Made background clearer */
+  cursor: move;
+  box-sizing: border-box; /* Include border in size */
+  display: none; /* Hidden until first draw */
+}
+
+#name-box-text {
+  /* THIS IS THE KEY: Flexbox for perfect centering in the preview */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Resize Handles */
+.resize-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #007bff;
+  border: 1px solid white;
+  border-radius: 50%;
+}
+.resize-handle.ne { top: -5px; right: -5px; cursor: ne-resize; }
+.resize-handle.se { bottom: -5px; right: -5px; cursor: se-resize; }
+.resize-handle.sw { bottom: -5px; left: -5px; cursor: sw-resize; }
+.resize-handle.nw { top: -5px; left: -5px; cursor: nw-resize; }
+
+/* Snapping Guides */
+.snap-line {
+  position: absolute;
+  background-color: red;
+  display: none; /* Hidden by default */
+}
+#snap-v { width: 1px; height: 100%; top: 0; }
+#snap-h { height: 1px; width: 100%; left: 0; }
+
+
+/* --- Preview Modal --- */
+#preview-modal-backdrop {
+  display: none; /* Hidden by default */
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.6);
+  z-index: 100;
+  overflow-y: auto;
+}
+
+#preview-modal {
+  width: 90%;
+  max-width: 1200px;
+  margin: 40px auto;
+  background: white;
+  border-radius: 8px;
+}
+
+#preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  border-bottom: 1px solid #eee;
+}
+#close-modal-btn {
+  font-size: 24px;
+  font-weight: bold;
+  background: none;
+  border: none;
+  color: #888;
+  cursor: pointer;
+}
+
+#preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 20px;
+  padding: 24px;
+}
+
+.preview-item {
+  position: relative;
+  border: 1px solid #ddd;
+  background-color: #f9f9f9;
+  /* FIX 2: Use 'contain' to show the whole image */
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  aspect-ratio: 5 / 7; /* Re-added aspect ratio, but 'contain' will respect it */
+}
+
+.preview-text-box {
+  /* This mirrors the #name-box styles for an accurate preview */
+  position: absolute;
+  border: 1px dashed red;
+  box-sizing: border-box;
+  /* Flexbox for centering */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+}

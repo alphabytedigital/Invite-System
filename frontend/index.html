@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wedding Invite Generator</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <h1>Wedding Invite Generator</h1>
+
+    <div class="card">
+      <h3>1. Upload Files</h3>
+      <div class="form-group">
+        <label for="frontImage">Front Image (PNG/JPG):</label>
+        <input type="file" id="frontImage" accept="image/png, image/jpeg" />
+      </div>
+      <div class="form-group">
+        <label for="backPDF">Back PDF (with links):</label>
+        <input type="file" id="backPDF" accept="application/pdf" />
+      </div>
+      <div class="form-group">
+        <label for="guestList">Guest List (Excel):</label>
+        <input type="file" id="guestList" accept=".xls, .xlsx" />
+      </div>
+      <div class="form-group">
+        <label for="outputName">Output Name (e.g., Rachel & Thilina):</label>
+        <input type="text" id="outputName" value="Rachel & Thilina" />
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>2. Define Name Area</h3>
+      <p>Click and drag on the image to draw the box. Drag to move, use corners to resize.</p>
+      <div id="image-container">
+        <img id="preview-image" src="" alt="Upload Front Image to preview" />
+        <div id="name-box">
+          <div id="name-box-text">Sample Text</div>
+          <div class="resize-handle ne"></div>
+          <div class="resize-handle se"></div>
+          <div class="resize-handle sw"></div>
+          <div class="resize-handle nw"></div>
+        </div>
+        <div class="snap-line" id="snap-v"></div>
+        <div class="snap-line" id="snap-h"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>3. Customize Font</h3>
+      <div class="controls-grid">
+        <div class="form-group">
+          <label for="fontFamily">Font Family:</label>
+          <select id="fontFamily">
+            <option value="Arial">Arial</option>
+            <option value="Times New Roman">Times New Roman</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Tangerine">Tangerine (Sample)</option>
+            <option value="Other">Use Custom Font</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="googleFont">Google Font URL (for preview):</label>
+          <input type="text" id="googleFont" placeholder="@import url(...)" />
+          <button id="loadGoogleFont">Load</button>
+        </div>
+        <div class="form-group">
+          <label for="fontFile">Custom Font File (for generation):</label>
+          <input type="file" id="fontFile" accept=".ttf, .otf, .woff, .woff2" />
+        </div>
+        <div class="form-group">
+          <label for="fontSize">Font Size (px):</label>
+          <input type="number" id="fontSize" value="48" />
+        </div>
+        <div class="form-group">
+          <label for="fontColor">Font Color:</label>
+          <input type="color" id="fontColor" value="#555555" />
+          <input type="text" id="fontColorHex" value="#555555" />
+          <div id="color-presets">
+            <button data-color="#000000">Black</button>
+            <button data-color="#4B0082">Indigo</button>
+            <button data-color="#D4AF37">Gold</button>
+            <button data-color="#C0C0C0">Silver</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Effects:</label>
+          <input type="checkbox" id="fontBold" /> <label for="fontBold">Bold</label>
+          <input type="checkbox" id="fontItalic" /> <label for="fontItalic">Italic</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>4. Generate</h3>
+      <button id="preview-all-btn">Preview All Invites</button>
+      <button id="generate-btn">Generate All PDF Files</button>
+      <div id="status-message"></div>
+    </div>
+
+    <div id="preview-modal-backdrop">
+      <div id="preview-modal">
+        <div id="preview-header">
+          <h3>Preview All Invites</h3>
+          <button id="close-modal-btn">&times;</button>
+        </div>
+        <div id="preview-grid">
+          </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
